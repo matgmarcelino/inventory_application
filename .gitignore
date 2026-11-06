@@ -1,0 +1,11 @@
+node_modules/
+dist/
+coverage/
+
+# Environment files hold secrets: never commit them. .env.example is the shareable copy.
+.env
+.env.*
+!.env.example
+
+npm-debug.log*
+.DS_Store
