@@ -11,13 +11,16 @@
     "start": "node --env-file-if-exists=.env src/index.js",
     "dev": "node --watch --env-file-if-exists=.env src/index.js",
     "test": "node --test \"src/**/*.test.js\"",
-    "lint": "biome lint .",
-    "format": "biome format --write .",
-    "format:check": "biome format .",
-    "check": "biome check . && npm test",
-    "fix": "biome check --write ."
+    "lint": "biome lint . && node scripts/lint-ejs.js",
+    "format": "biome format --write . && prettier --no-error-on-unmatched-pattern --write \"**/*.ejs\"",
+    "format:check": "biome format . && prettier --no-error-on-unmatched-pattern --check \"**/*.ejs\"",
+    "check": "biome check . && node scripts/lint-ejs.js && prettier --no-error-on-unmatched-pattern --check \"**/*.ejs\" && npm test",
+    "fix": "biome check --write . && prettier --no-error-on-unmatched-pattern --write \"**/*.ejs\""
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.6"
+    "@biomejs/biome": "2.6.6",
+    "ejs-lint": "2.0.1",
+    "prettier": "3.10.1",
+    "prettier-plugin-ejs": "1.0.3"
   }
 }
