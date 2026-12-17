@@ -1,0 +1,37 @@
+<%- include('partials/head') %>
+  <body>
+    <%- include('partials/navbar') %>
+
+    <div class="head">
+      <div>
+        <h1>All parts</h1>
+        <p class="head-meta">
+          <%= parts.length %> <%= parts.length === 1 ? 'part' : 'parts' %>
+        </p>
+      </div>
+
+      <a class="btn-primary" href="/parts/new">+ Add part</a>
+    </div>
+
+    <main>
+      <% if (parts.length === 0) { %>
+      <p class="parts-empty">No parts in the inventory yet.</p>
+      <% } else { %>
+      <ul class="parts-list">
+        <% parts.forEach((part) => { %>
+        <li>
+          <a class="part" href="/parts/<%= part.id %>">
+            <span class="part-name"><%= part.name %></span>
+            <span class="part-brand"><%= part.brand %> &middot; <%= part.category %></span>
+            <span class="part-price">$<%= part.price %></span>
+            <span class="part-stock<%= part.quantity === 0 ? ' part-stock-out' : '' %>">
+              <%= part.quantity === 0 ? 'Out of stock' : `${part.quantity} in stock` %>
+            </span>
+          </a>
+        </li>
+        <% }) %>
+      </ul>
+      <% } %>
+    </main>
+  </body>
+</html>

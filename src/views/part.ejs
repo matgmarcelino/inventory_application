@@ -1,0 +1,160 @@
+<%- include('partials/head') %>
+<%
+  // After a failed edit, the controller passes `values` so the edit form keeps what the user typed.
+  const values = locals.values ?? part;
+  const categories = locals.categories ?? [];
+  const brands = locals.brands ?? [];
+  const vehicles = locals.vehicles ?? [];
+%>
+  <body>
+    <%- include('partials/navbar') %>
+
+    <div class="head">
+      <div>
+        <a class="back-link" href="/categories/<%= part.category_id %>">&larr; <%= part.category %></a>
+        <h1><%= part.name %></h1>
+      </div>
+
+      <div class="head-actions">
+        <button type="button" class="btn-secondary" commandfor="edit-dialog" command="show-modal">
+          Edit
+        </button>
+        <button type="button" class="btn-secondary btn-secondary-danger" commandfor="delete-dialog" command="show-modal">
+          Delete
+        </button>
+      </div>
+    </div>
+
+    <main>
+      <% if (locals.error) { %>
+      <p class="form-error" role="alert"><%= error %></p>
+      <% } %>
+
+      <dl class="part-specs">
+        <dt>Price</dt>
+        <dd>$<%= part.price %></dd>
+
+        <dt>In stock</dt>
+        <dd class="<%= part.quantity === 0 ? 'part-stock-out' : '' %>">
+          <%= part.quantity === 0 ? 'Out of stock' : part.quantity %>
+        </dd>
+
+        <dt>Category</dt>
+        <dd><a href="/categories/<%= part.category_id %>"><%= part.category %></a></dd>
+
+        <dt>Brand</dt>
+        <dd><%= part.brand %></dd>
+      </dl>
+
+      <section class="part-section" aria-labelledby="fitment-title">
+        <h2 id="fitment-title">Fits</h2>
+        <% if (vehicles.length === 0) { %>
+        <p class="parts-empty">No vehicles listed for this part.</p>
+        <% } else { %>
+        <ul class="fitment-list">
+          <% vehicles.forEach((vehicle) => { %>
+          <li>
+            <%= vehicle.make %> <%= vehicle.model %>
+            <span class="fitment-years">
+              <%= vehicle.year_start %>&ndash;<%= vehicle.year_end ?? 'present' %>
+            </span>
+          </li>
+          <% }) %>
+        </ul>
+        <% } %>
+      </section>
+    </main>
+
+    <dialog id="edit-dialog" class="form-card" aria-labelledby="edit-title">
+      <h2 id="edit-title">Edit part</h2>
+
+      <form class="dialog-form" action="/parts/<%= part.id %>/edit" method="POST">
+        <% if (locals.editError) { %>
+        <p class="form-error" id="edit-error" role="alert"><%= editError %></p>
+        <% } %>
+
+        <div class="field">
+          <label for="edit-name">Part name</label>
+          <input id="edit-name" name="name" value="<%= values.name %>" type="text" required autocomplete="off" />
+        </div>
+
+        <div class="field">
+          <label for="edit-price">Price ($)</label>
+          <input
+            id="edit-price"
+            name="price"
+            value="<%= values.price %>"
+            type="number"
+            min="0.01"
+            step="0.01"
+            inputmode="decimal"
+            required
+          />
+        </div>
+
+        <div class="field">
+          <label for="edit-quantity">Quantity in stock</label>
+          <input
+            id="edit-quantity"
+            name="quantity"
+            value="<%= values.quantity %>"
+            type="number"
+            min="0"
+            step="1"
+            inputmode="numeric"
+            required
+          />
+        </div>
+
+        <div class="field">
+          <label for="edit-category">Category</label>
+          <select id="edit-category" name="category_id" required>
+            <% categories.forEach((category) => { %>
+            <option
+              value="<%= category.id %>"
+              <%= String(values.category_id) === String(category.id) ? 'selected' : '' %>
+            >
+              <%= category.name %>
+            </option>
+            <% }) %>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="edit-brand">Brand</label>
+          <select id="edit-brand" name="brand_id" required>
+            <% brands.forEach((brand) => { %>
+            <option
+              value="<%= brand.id %>"
+              <%= String(values.brand_id) === String(brand.id) ? 'selected' : '' %>
+            >
+              <%= brand.name %>
+            </option>
+            <% }) %>
+          </select>
+        </div>
+
+        <div class="form-actions">
+          <button class="btn-primary" type="submit">Save</button>
+          <button class="btn-link" type="button" commandfor="edit-dialog" command="close">Cancel</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="delete-dialog" class="form-card" aria-labelledby="delete-title">
+      <h2 id="delete-title">Delete "<%= part.name %>"?</h2>
+      <p class="dialog-text">This can't be undone.</p>
+
+      <form action="/parts/<%= part.id %>/delete" method="POST" class="form-actions">
+        <button class="btn-danger" type="submit">Delete</button>
+        <button class="btn-link" type="button" commandfor="delete-dialog" command="close">Cancel</button>
+      </form>
+    </dialog>
+
+    <% if (locals.editError) { %>
+    <script>
+      document.getElementById("edit-dialog").showModal();
+    </script>
+    <% } %>
+  </body>
+</html>

@@ -1,0 +1,762 @@
+import pg from "pg";
+
+const SQL = `
+CREATE TABLE IF NOT EXISTS categories (
+  id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  name TEXT UNIQUE NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS brands (
+  id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  name TEXT UNIQUE NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS parts (
+  id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  name TEXT NOT NULL,
+  price NUMERIC(10, 2) NOT NULL CHECK (price > 0),
+  quantity INTEGER NOT NULL DEFAULT 0 CHECK (quantity >= 0),
+  category_id INTEGER NOT NULL REFERENCES categories (id) ON DELETE RESTRICT,
+  brand_id INTEGER NOT NULL REFERENCES brands (id) ON DELETE RESTRICT
+);
+
+CREATE TABLE IF NOT EXISTS vehicles (
+  id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  make TEXT NOT NULL,
+  model TEXT NOT NULL,
+  year_start INTEGER NOT NULL,
+  year_end INTEGER,
+  UNIQUE (make, model, year_start),
+  CONSTRAINT valid_year_range CHECK (year_end IS NULL OR year_start <= year_end)
+);
+
+CREATE TABLE IF NOT EXISTS part_vehicle_fitment (
+  part_id INTEGER NOT NULL REFERENCES parts (id) ON DELETE CASCADE,
+  vehicle_id INTEGER NOT NULL REFERENCES vehicles (id) ON DELETE CASCADE,
+  PRIMARY KEY (part_id, vehicle_id)
+);
+
+-- Seed data. Rows are looked up by name rather than id, and every insert
+-- skips rows that already exist, so this script is safe to run repeatedly.
+
+INSERT INTO categories (name) VALUES
+  ('Belts & Hoses'),
+  ('Body'),
+  ('Brakes'),
+  ('Cooling'),
+  ('Electrical'),
+  ('Engine'),
+  ('Exhaust'),
+  ('Filters'),
+  ('Fluids & Oils'),
+  ('Fuel System'),
+  ('HVAC'),
+  ('Ignition'),
+  ('Lighting'),
+  ('Sensors'),
+  ('Steering'),
+  ('Suspension'),
+  ('Transmission'),
+  ('Wipers')
+ON CONFLICT (name) DO NOTHING;
+
+INSERT INTO brands (name) VALUES
+  ('ACDelco'),
+  ('Aisin'),
+  ('Akebono'),
+  ('Anchor'),
+  ('Bilstein'),
+  ('Borla'),
+  ('Bosch'),
+  ('Brembo'),
+  ('Cardone'),
+  ('Castrol'),
+  ('Champion'),
+  ('Cloyes'),
+  ('Continental'),
+  ('Dayco'),
+  ('Delphi'),
+  ('Denso'),
+  ('Dorman'),
+  ('EBC'),
+  ('Exedy'),
+  ('Fel-Pro'),
+  ('Four Seasons'),
+  ('Fram'),
+  ('Gates'),
+  ('Hella'),
+  ('Interstate'),
+  ('K&N'),
+  ('KYB'),
+  ('LuK'),
+  ('MagnaFlow'),
+  ('Mahle'),
+  ('Mann-Filter'),
+  ('Melling'),
+  ('Mobil 1'),
+  ('Monroe'),
+  ('Moog'),
+  ('Motorcraft'),
+  ('NGK'),
+  ('Optima'),
+  ('Philips'),
+  ('Power Stop'),
+  ('Prestone'),
+  ('Rain-X'),
+  ('Sachs'),
+  ('Spectra Premium'),
+  ('Standard Motor Products'),
+  ('Sylvania'),
+  ('Timken'),
+  ('TRW'),
+  ('TYC'),
+  ('Valeo'),
+  ('Valvoline'),
+  ('Wagner'),
+  ('Walker'),
+  ('WIX')
+ON CONFLICT (name) DO NOTHING;
+
+INSERT INTO parts (name, price, quantity, category_id, brand_id)
+SELECT v.name, v.price, v.quantity, c.id, b.id
+FROM (VALUES
+  -- Brakes
+  ('Front Ceramic Brake Pads',                    54.99,  24, 'Brakes',        'Brembo'),
+  ('Front Brake Rotor',                           89.50,  12, 'Brakes',        'Brembo'),
+  ('Rear Brake Pads',                             42.99,  18, 'Brakes',        'Bosch'),
+  ('QuietCast Premium Front Brake Pads',          49.99,  30, 'Brakes',        'Bosch'),
+  ('ThermoQuiet Rear Brake Pads',                 38.49,  22, 'Brakes',        'Wagner'),
+  ('ProACT Ultra-Premium Front Brake Pads',       64.99,  16, 'Brakes',        'Akebono'),
+  ('Z23 Evolution Sport Front Brake Kit',        289.99,   5, 'Brakes',        'Power Stop'),
+  ('Z36 Truck & Tow Rear Brake Pads',             79.99,  10, 'Brakes',        'Power Stop'),
+  ('Yellowstuff Street Performance Brake Pads',  129.95,   6, 'Brakes',        'EBC'),
+  ('Drilled & Slotted Front Rotor Pair',         179.00,   7, 'Brakes',        'Power Stop'),
+  ('Coated Rear Brake Rotor',                     62.49,  14, 'Brakes',        'ACDelco'),
+  ('Remanufactured Front Brake Caliper',          74.99,   9, 'Brakes',        'Cardone'),
+  ('Stainless Braided Brake Hose',                24.50,  20, 'Brakes',        'Dorman'),
+  ('Rear Drum Brake Shoe Set',                    34.99,  12, 'Brakes',        'Wagner'),
+
+  -- Engine
+  ('Serpentine Belt',                             32.75,  15, 'Engine',        'ACDelco'),
+  ('Iridium Spark Plug',                          11.49,  80, 'Engine',        'NGK'),
+  ('Timing Belt Kit with Water Pump',            249.99,   5, 'Engine',        'Gates'),
+  ('Timing Chain Kit',                           189.99,   4, 'Engine',        'Cloyes'),
+  ('Valve Cover Gasket Set',                      39.99,  18, 'Engine',        'Fel-Pro'),
+  ('Head Gasket Set',                            149.99,   6, 'Engine',        'Fel-Pro'),
+  ('Oil Pan Gasket',                              22.49,  15, 'Engine',        'Fel-Pro'),
+  ('Engine Motor Mount',                          58.99,  10, 'Engine',        'Anchor'),
+  ('PCV Valve',                                    9.99,  40, 'Engine',        'Standard Motor Products'),
+  ('High-Volume Oil Pump',                       119.99,   5, 'Engine',        'Melling'),
+  ('Piston Ring Set',                             89.99,   4, 'Engine',        'Mahle'),
+  ('Electronic Throttle Body',                   159.99,   6, 'Engine',        'Bosch'),
+
+  -- Ignition
+  ('Ignition Coil Pack',                          42.99,  28, 'Ignition',      'Denso'),
+  ('Plug-Top Ignition Coil',                      48.99,  20, 'Ignition',      'Delphi'),
+  ('Double Platinum Spark Plug',                   8.49, 100, 'Ignition',      'Bosch'),
+  ('Iridium IX Spark Plug',                        9.99,  90, 'Ignition',      'NGK'),
+  ('Copper Core Spark Plug',                       3.49, 150, 'Ignition',      'Champion'),
+  ('Spark Plug Wire Set',                         54.99,  12, 'Ignition',      'NGK'),
+
+  -- Sensors
+  ('Upstream Oxygen Sensor',                      64.99,  18, 'Sensors',       'Bosch'),
+  ('Downstream Oxygen Sensor',                    54.99,  16, 'Sensors',       'Denso'),
+  ('Mass Air Flow Sensor',                       119.99,   8, 'Sensors',       'Bosch'),
+  ('Knock Sensor',                                41.99,  14, 'Sensors',       'Bosch'),
+  ('ABS Wheel Speed Sensor',                      29.99,  22, 'Sensors',       'Standard Motor Products'),
+  ('Coolant Temperature Sensor',                  16.99,  25, 'Sensors',       'Standard Motor Products'),
+  ('Camshaft Position Sensor',                    36.99,  20, 'Sensors',       'Standard Motor Products'),
+  ('Crankshaft Position Sensor',                  38.99,  15, 'Sensors',       'Delphi'),
+  ('TPMS Sensor',                                 44.99,  40, 'Sensors',       'Continental'),
+
+  -- Suspension
+  ('Front Strut Assembly',                       149.99,   6, 'Suspension',    'Monroe'),
+  ('Rear Shock Absorber',                         64.25,   8, 'Suspension',    'Monroe'),
+  ('Quick-Strut Complete Rear Strut',            139.99,   8, 'Suspension',    'Monroe'),
+  ('Gas-a-Just Front Shock Absorber',             59.99,  10, 'Suspension',    'KYB'),
+  ('Excel-G Rear Strut',                          72.49,  12, 'Suspension',    'KYB'),
+  ('B6 Performance Shock Absorber',              119.95,   8, 'Suspension',    'Bilstein'),
+  ('5100 Series Lifted Shock Absorber',           99.95,  10, 'Suspension',    'Bilstein'),
+  ('Front Lower Control Arm with Ball Joint',     84.99,  11, 'Suspension',    'Moog'),
+  ('Front Sway Bar End Link',                     21.99,  30, 'Suspension',    'Moog'),
+  ('Upper Ball Joint',                            39.99,  14, 'Suspension',    'Moog'),
+  ('Front Coil Spring Pair',                     129.99,   6, 'Suspension',    'Moog'),
+  ('Rear Trailing Arm Bushing',                   18.99,  20, 'Suspension',    'Moog'),
+  ('Strut Mount Bearing Kit',                     34.99,  14, 'Suspension',    'Sachs'),
+  ('Front Wheel Hub Bearing Assembly',            98.99,  12, 'Suspension',    'Timken'),
+
+  -- Steering
+  ('Outer Tie Rod End',                           24.99,  26, 'Steering',      'Moog'),
+  ('Inner Tie Rod End',                           29.99,  20, 'Steering',      'TRW'),
+  ('Remanufactured Rack and Pinion',             249.99,   3, 'Steering',      'Cardone'),
+  ('Remanufactured Power Steering Pump',         129.99,   5, 'Steering',      'Cardone'),
+  ('Heavy-Duty Steering Stabilizer',              89.99,   7, 'Steering',      'Monroe'),
+
+  -- Electrical
+  ('Alternator',                                 219.00,   4, 'Electrical',    'Denso'),
+  ('Remanufactured Alternator',                  159.99,   6, 'Electrical',    'ACDelco'),
+  ('Starter Motor',                              169.99,   6, 'Electrical',    'Bosch'),
+  ('YellowTop AGM Battery',                      299.99,   5, 'Electrical',    'Optima'),
+  ('Group 35 Car Battery',                       179.99,  10, 'Electrical',    'Interstate'),
+  ('Battery Terminal Kit',                         8.99,  40, 'Electrical',    'Dorman'),
+  ('Power Window Regulator with Motor',           89.99,   7, 'Electrical',    'Dorman'),
+  ('Headlight Switch',                            34.99,   9, 'Electrical',    'Standard Motor Products'),
+
+  -- Filters
+  ('Oil Filter',                                   8.99,  60, 'Filters',       'Bosch'),
+  ('Engine Air Filter',                           19.99,  35, 'Filters',       'ACDelco'),
+  ('Extra Guard Oil Filter',                       6.49, 120, 'Filters',       'Fram'),
+  ('Tough Guard Oil Filter',                       9.99,  80, 'Filters',       'Fram'),
+  ('Fresh Breeze Cabin Air Filter',               22.99,  45, 'Filters',       'Fram'),
+  ('High-Flow Washable Air Filter',               64.99,  15, 'Filters',       'K&N'),
+  ('Cartridge Oil Filter',                        12.49,  40, 'Filters',       'Mann-Filter'),
+  ('Premium Cabin Air Filter',                    17.99,  30, 'Filters',       'Mann-Filter'),
+  ('XP Synthetic Oil Filter',                     13.99,  50, 'Filters',       'WIX'),
+  ('In-Line Fuel Filter',                         18.99,  25, 'Filters',       'WIX'),
+  ('FL-500S Oil Filter',                           7.99,  70, 'Filters',       'Motorcraft'),
+
+  -- Cooling
+  ('Aluminum Radiator',                          189.99,   5, 'Cooling',       'Spectra Premium'),
+  ('Engine Water Pump',                           79.99,  10, 'Cooling',       'Aisin'),
+  ('Thermostat with Housing',                     42.99,  16, 'Cooling',       'Mahle'),
+  ('Radiator Cap',                                11.99,  30, 'Cooling',       'Dorman'),
+  ('Electric Cooling Fan Assembly',              149.99,   4, 'Cooling',       'Dorman'),
+  ('Coolant Overflow Reservoir',                  39.99,  10, 'Cooling',       'Dorman'),
+
+  -- Exhaust
+  ('Direct-Fit Catalytic Converter',             399.99,   3, 'Exhaust',       'MagnaFlow'),
+  ('ATAK Cat-Back Exhaust System',              1199.00,   2, 'Exhaust',       'Borla'),
+  ('Quiet-Flow Muffler',                          89.99,   8, 'Exhaust',       'Walker'),
+  ('Stainless Performance Muffler',              179.99,   6, 'Exhaust',       'MagnaFlow'),
+  ('Exhaust Manifold Gasket',                     19.99,  22, 'Exhaust',       'Fel-Pro'),
+  ('Exhaust Pipe Hanger Kit',                     14.99,  30, 'Exhaust',       'Walker'),
+  ('EGR Valve',                                  129.99,   5, 'Exhaust',       'Standard Motor Products'),
+
+  -- Lighting
+  ('H11 LED Headlight Bulbs (Pair)',              69.99,  20, 'Lighting',      'Philips'),
+  ('H11 SilverStar Ultra Halogen Bulbs (Pair)',   39.99,  30, 'Lighting',      'Sylvania'),
+  ('9005 High-Beam Halogen Bulb',                 17.99,  35, 'Lighting',      'Sylvania'),
+  ('7443 LED Brake Light Bulbs (Pair)',           24.99,  40, 'Lighting',      'Philips'),
+  ('LED Tail Light Assembly',                    189.99,   5, 'Lighting',      'Hella'),
+  ('Halogen Fog Light Kit',                      129.99,   6, 'Lighting',      'Hella'),
+  ('Driver Side Headlight Assembly',             219.99,   4, 'Lighting',      'TYC'),
+
+  -- Transmission
+  ('Clutch Kit',                                 289.99,   4, 'Transmission',  'LuK'),
+  ('Lightweight Flywheel',                       329.99,   3, 'Transmission',  'Exedy'),
+  ('Clutch Master Cylinder',                      59.99,   6, 'Transmission',  'Exedy'),
+  ('Transmission Filter Kit',                     29.99,  14, 'Transmission',  'WIX'),
+  ('Transmission Mount',                          44.99,  12, 'Transmission',  'Anchor'),
+  ('Remanufactured CV Axle Shaft',                89.99,   9, 'Transmission',  'Cardone'),
+
+  -- Fuel System
+  ('Electric Fuel Pump Module',                  199.99,   5, 'Fuel System',   'Bosch'),
+  ('Fuel Injector',                               69.99,  24, 'Fuel System',   'Delphi'),
+  ('Fuel Pressure Regulator',                     49.99,   8, 'Fuel System',   'Standard Motor Products'),
+  ('Locking Fuel Cap',                            14.99,  30, 'Fuel System',   'Dorman'),
+
+  -- Fluids & Oils
+  ('Full Synthetic 0W-20 Motor Oil (5 qt)',       34.99,  50, 'Fluids & Oils', 'Mobil 1'),
+  ('EDGE 5W-30 Full Synthetic Motor Oil (5 qt)',  36.99,  45, 'Fluids & Oils', 'Castrol'),
+  ('MaxLife High Mileage 10W-30 Motor Oil (5 qt)', 28.99, 40, 'Fluids & Oils', 'Valvoline'),
+  ('MaxLife Automatic Transmission Fluid (1 qt)',  8.99,  80, 'Fluids & Oils', 'Valvoline'),
+  ('Power Steering Fluid (12 oz)',                 7.99,  40, 'Fluids & Oils', 'Valvoline'),
+  ('DOT 4 Brake Fluid (1 L)',                     14.99,  48, 'Fluids & Oils', 'Bosch'),
+  ('50/50 Prediluted Antifreeze (1 gal)',         19.99,  50, 'Fluids & Oils', 'Prestone'),
+  ('Gold Prediluted Coolant (1 gal)',             21.99,  30, 'Fluids & Oils', 'Motorcraft'),
+
+  -- Wipers
+  ('ICON Beam Wiper Blade 26 in',                 24.99,  30, 'Wipers',        'Bosch'),
+  ('Latitude Water Repellency Wiper Blade 22 in', 19.99,  35, 'Wipers',        'Rain-X'),
+  ('Rear Wiper Blade 12 in',                      11.99,  25, 'Wipers',        'Valeo'),
+  ('Windshield Washer Pump',                      19.99,  15, 'Wipers',        'Dorman'),
+  ('Remanufactured Wiper Motor',                  79.99,   4, 'Wipers',        'ACDelco'),
+
+  -- HVAC
+  ('A/C Compressor with Clutch',                 349.99,   3, 'HVAC',          'Denso'),
+  ('HVAC Blower Motor',                           74.99,   7, 'HVAC',          'Four Seasons'),
+  ('Blower Motor Resistor',                       24.99,  15, 'HVAC',          'Four Seasons'),
+  ('A/C Condenser',                              139.99,   4, 'HVAC',          'Spectra Premium'),
+  ('Heater Core',                                 89.99,   4, 'HVAC',          'Spectra Premium'),
+
+  -- Belts & Hoses
+  ('Micro-V Serpentine Belt',                     29.99,  25, 'Belts & Hoses', 'Gates'),
+  ('Poly Rib Serpentine Belt',                    27.49,  20, 'Belts & Hoses', 'Dayco'),
+  ('Belt Tensioner Assembly',                     59.99,  12, 'Belts & Hoses', 'Dayco'),
+  ('Idler Pulley',                                24.99,  18, 'Belts & Hoses', 'Gates'),
+  ('Upper Radiator Hose',                         26.99,  15, 'Belts & Hoses', 'Dayco'),
+  ('Lower Radiator Hose',                         28.49,  15, 'Belts & Hoses', 'Gates'),
+  ('Heater Hose',                                 18.99,  20, 'Belts & Hoses', 'Gates'),
+
+  -- Body
+  ('Power Heated Side Mirror',                   109.99,   5, 'Body',          'Dorman'),
+  ('Exterior Door Handle',                        24.99,  12, 'Body',          'Dorman'),
+  ('Max-Lift Hood Lift Supports (Pair)',          34.99,  18, 'Body',          'Monroe'),
+  ('Tailgate Assist Shock',                       59.99,   6, 'Body',          'Dorman')
+) AS v (name, price, quantity, category, brand)
+JOIN categories c ON c.name = v.category
+JOIN brands b ON b.name = v.brand
+WHERE NOT EXISTS (SELECT 1 FROM parts p WHERE p.name = v.name);
+
+INSERT INTO vehicles (make, model, year_start, year_end) VALUES
+  ('BMW',           '3 Series',       2019, NULL),
+  ('Chevrolet',     'Equinox',        2018, 2024),
+  ('Chevrolet',     'Malibu',         2016, 2024),
+  ('Chevrolet',     'Silverado 1500', 2019, NULL),
+  ('Ford',          'Escape',         2020, NULL),
+  ('Ford',          'Explorer',       2020, NULL),
+  ('Ford',          'F-150',          2015, 2020),
+  ('Ford',          'F-150',          2021, NULL),
+  ('Ford',          'Mustang',        2015, 2023),
+  ('Honda',         'Accord',         2018, 2022),
+  ('Honda',         'CR-V',           2017, 2022),
+  ('Honda',         'Civic',          2016, 2021),
+  ('Honda',         'Civic',          2022, NULL),
+  ('Hyundai',       'Elantra',        2021, NULL),
+  ('Hyundai',       'Tucson',         2022, NULL),
+  ('Jeep',          'Grand Cherokee', 2014, 2021),
+  ('Jeep',          'Wrangler',       2018, NULL),
+  ('Kia',           'Sorento',        2021, NULL),
+  ('Mazda',         'CX-5',           2017, NULL),
+  ('Mazda',         'Mazda3',         2019, NULL),
+  ('Mercedes-Benz', 'C-Class',        2015, 2021),
+  ('Nissan',        'Altima',         2019, NULL),
+  ('Nissan',        'Rogue',          2021, NULL),
+  ('Ram',           '1500',           2019, NULL),
+  ('Subaru',        'Forester',       2019, NULL),
+  ('Subaru',        'Outback',        2020, NULL),
+  ('Tesla',         'Model 3',        2017, NULL),
+  ('Toyota',        'Camry',          2018, NULL),
+  ('Toyota',        'Corolla',        2019, NULL),
+  ('Toyota',        'RAV4',           2019, NULL),
+  ('Toyota',        'Tacoma',         2016, 2023),
+  ('Volkswagen',    'Golf GTI',       2015, 2021),
+  ('Volkswagen',    'Jetta',          2019, NULL)
+ON CONFLICT (make, model, year_start) DO NOTHING;
+
+-- Fitments match on year_start as well as make and model, because some
+-- models (Civic, F-150) have more than one generation listed above.
+-- Parts that fit almost any vehicle (fluids, bulbs, universal kits) are
+-- deliberately left without fitments.
+INSERT INTO part_vehicle_fitment (part_id, vehicle_id)
+SELECT p.id, ve.id
+FROM (VALUES
+  -- Brakes
+  ('Front Ceramic Brake Pads',                  'Honda',         'Civic',          2016),
+  ('Front Ceramic Brake Pads',                  'Toyota',        'Camry',          2018),
+  ('Front Ceramic Brake Pads',                  'Honda',         'Accord',         2018),
+  ('Front Brake Rotor',                         'Honda',         'Civic',          2016),
+  ('Front Brake Rotor',                         'Honda',         'Civic',          2022),
+  ('Rear Brake Pads',                           'Toyota',        'Camry',          2018),
+  ('Rear Brake Pads',                           'Ford',          'F-150',          2015),
+  ('QuietCast Premium Front Brake Pads',        'Toyota',        'Corolla',        2019),
+  ('QuietCast Premium Front Brake Pads',        'Toyota',        'RAV4',           2019),
+  ('QuietCast Premium Front Brake Pads',        'Nissan',        'Altima',         2019),
+  ('QuietCast Premium Front Brake Pads',        'Hyundai',       'Elantra',        2021),
+  ('ThermoQuiet Rear Brake Pads',               'Honda',         'CR-V',           2017),
+  ('ThermoQuiet Rear Brake Pads',               'Mazda',         'CX-5',           2017),
+  ('ThermoQuiet Rear Brake Pads',               'Subaru',        'Forester',       2019),
+  ('ProACT Ultra-Premium Front Brake Pads',     'Honda',         'Accord',         2018),
+  ('ProACT Ultra-Premium Front Brake Pads',     'Subaru',        'Outback',        2020),
+  ('ProACT Ultra-Premium Front Brake Pads',     'Kia',           'Sorento',        2021),
+  ('Z23 Evolution Sport Front Brake Kit',       'Ford',          'Mustang',        2015),
+  ('Z23 Evolution Sport Front Brake Kit',       'Volkswagen',    'Golf GTI',       2015),
+  ('Z23 Evolution Sport Front Brake Kit',       'BMW',           '3 Series',       2019),
+  ('Z36 Truck & Tow Rear Brake Pads',           'Ford',          'F-150',          2015),
+  ('Z36 Truck & Tow Rear Brake Pads',           'Ford',          'F-150',          2021),
+  ('Z36 Truck & Tow Rear Brake Pads',           'Ram',           '1500',           2019),
+  ('Z36 Truck & Tow Rear Brake Pads',           'Chevrolet',     'Silverado 1500', 2019),
+  ('Yellowstuff Street Performance Brake Pads', 'Ford',          'Mustang',        2015),
+  ('Yellowstuff Street Performance Brake Pads', 'Volkswagen',    'Golf GTI',       2015),
+  ('Drilled & Slotted Front Rotor Pair',        'Ford',          'Mustang',        2015),
+  ('Drilled & Slotted Front Rotor Pair',        'Jeep',          'Grand Cherokee', 2014),
+  ('Drilled & Slotted Front Rotor Pair',        'Ram',           '1500',           2019),
+  ('Coated Rear Brake Rotor',                   'Chevrolet',     'Malibu',         2016),
+  ('Coated Rear Brake Rotor',                   'Chevrolet',     'Equinox',        2018),
+  ('Coated Rear Brake Rotor',                   'Chevrolet',     'Silverado 1500', 2019),
+  ('Remanufactured Front Brake Caliper',        'Ford',          'Explorer',       2020),
+  ('Remanufactured Front Brake Caliper',        'Jeep',          'Grand Cherokee', 2014),
+  ('Remanufactured Front Brake Caliper',        'Toyota',        'Tacoma',         2016),
+  ('Stainless Braided Brake Hose',              'Jeep',          'Wrangler',       2018),
+  ('Stainless Braided Brake Hose',              'Toyota',        'Tacoma',         2016),
+  ('Rear Drum Brake Shoe Set',                  'Toyota',        'Tacoma',         2016),
+
+  -- Engine
+  ('Serpentine Belt',                           'Chevrolet',     'Silverado 1500', 2019),
+  ('Iridium Spark Plug',                        'Honda',         'Civic',          2016),
+  ('Iridium Spark Plug',                        'Toyota',        'Camry',          2018),
+  ('Iridium Spark Plug',                        'Ford',          'F-150',          2015),
+  ('Timing Belt Kit with Water Pump',           'Subaru',        'Outback',        2020),
+  ('Timing Belt Kit with Water Pump',           'Subaru',        'Forester',       2019),
+  ('Timing Chain Kit',                          'Ford',          'F-150',          2015),
+  ('Timing Chain Kit',                          'Ram',           '1500',           2019),
+  ('Timing Chain Kit',                          'Jeep',          'Wrangler',       2018),
+  ('Valve Cover Gasket Set',                    'Honda',         'Civic',          2016),
+  ('Valve Cover Gasket Set',                    'Honda',         'Accord',         2018),
+  ('Valve Cover Gasket Set',                    'Toyota',        'Camry',          2018),
+  ('Valve Cover Gasket Set',                    'Nissan',        'Altima',         2019),
+  ('Head Gasket Set',                           'Subaru',        'Outback',        2020),
+  ('Head Gasket Set',                           'Subaru',        'Forester',       2019),
+  ('Oil Pan Gasket',                            'Chevrolet',     'Silverado 1500', 2019),
+  ('Oil Pan Gasket',                            'Ford',          'F-150',          2021),
+  ('Engine Motor Mount',                        'Honda',         'Civic',          2016),
+  ('Engine Motor Mount',                        'Honda',         'CR-V',           2017),
+  ('Engine Motor Mount',                        'Toyota',        'Corolla',        2019),
+  ('PCV Valve',                                 'Ford',          'Escape',         2020),
+  ('PCV Valve',                                 'Chevrolet',     'Equinox',        2018),
+  ('PCV Valve',                                 'Mazda',         'CX-5',           2017),
+  ('High-Volume Oil Pump',                      'Chevrolet',     'Silverado 1500', 2019),
+  ('Piston Ring Set',                           'Ford',          'Mustang',        2015),
+  ('Electronic Throttle Body',                  'Volkswagen',    'Jetta',          2019),
+  ('Electronic Throttle Body',                  'Volkswagen',    'Golf GTI',       2015),
+  ('Electronic Throttle Body',                  'Mercedes-Benz', 'C-Class',        2015),
+
+  -- Ignition
+  ('Ignition Coil Pack',                        'Toyota',        'Camry',          2018),
+  ('Ignition Coil Pack',                        'Toyota',        'RAV4',           2019),
+  ('Ignition Coil Pack',                        'Toyota',        'Corolla',        2019),
+  ('Ignition Coil Pack',                        'Toyota',        'Tacoma',         2016),
+  ('Plug-Top Ignition Coil',                    'Chevrolet',     'Malibu',         2016),
+  ('Plug-Top Ignition Coil',                    'Chevrolet',     'Equinox',        2018),
+  ('Plug-Top Ignition Coil',                    'Hyundai',       'Tucson',         2022),
+  ('Double Platinum Spark Plug',                'Volkswagen',    'Jetta',          2019),
+  ('Double Platinum Spark Plug',                'BMW',           '3 Series',       2019),
+  ('Double Platinum Spark Plug',                'Mercedes-Benz', 'C-Class',        2015),
+  ('Iridium IX Spark Plug',                     'Honda',         'Civic',          2022),
+  ('Iridium IX Spark Plug',                     'Honda',         'CR-V',           2017),
+  ('Iridium IX Spark Plug',                     'Mazda',         'Mazda3',         2019),
+  ('Iridium IX Spark Plug',                     'Nissan',        'Rogue',          2021),
+  ('Copper Core Spark Plug',                    'Jeep',          'Wrangler',       2018),
+  ('Spark Plug Wire Set',                       'Jeep',          'Grand Cherokee', 2014),
+
+  -- Sensors
+  ('Upstream Oxygen Sensor',                    'Honda',         'Civic',          2016),
+  ('Upstream Oxygen Sensor',                    'Honda',         'Accord',         2018),
+  ('Upstream Oxygen Sensor',                    'Ford',          'Escape',         2020),
+  ('Upstream Oxygen Sensor',                    'Hyundai',       'Elantra',        2021),
+  ('Downstream Oxygen Sensor',                  'Toyota',        'Camry',          2018),
+  ('Downstream Oxygen Sensor',                  'Toyota',        'RAV4',           2019),
+  ('Downstream Oxygen Sensor',                  'Subaru',        'Forester',       2019),
+  ('Mass Air Flow Sensor',                      'Ford',          'F-150',          2015),
+  ('Mass Air Flow Sensor',                      'Ford',          'Mustang',        2015),
+  ('Mass Air Flow Sensor',                      'Volkswagen',    'Golf GTI',       2015),
+  ('Knock Sensor',                              'Subaru',        'Outback',        2020),
+  ('Knock Sensor',                              'BMW',           '3 Series',       2019),
+  ('ABS Wheel Speed Sensor',                    'Chevrolet',     'Silverado 1500', 2019),
+  ('ABS Wheel Speed Sensor',                    'Ram',           '1500',           2019),
+  ('ABS Wheel Speed Sensor',                    'Ford',          'Explorer',       2020),
+  ('ABS Wheel Speed Sensor',                    'Kia',           'Sorento',        2021),
+  ('Coolant Temperature Sensor',                'Nissan',        'Altima',         2019),
+  ('Coolant Temperature Sensor',                'Nissan',        'Rogue',          2021),
+  ('Coolant Temperature Sensor',                'Hyundai',       'Tucson',         2022),
+  ('Camshaft Position Sensor',                  'Jeep',          'Grand Cherokee', 2014),
+  ('Camshaft Position Sensor',                  'Jeep',          'Wrangler',       2018),
+  ('Camshaft Position Sensor',                  'Ram',           '1500',           2019),
+  ('Crankshaft Position Sensor',                'Chevrolet',     'Malibu',         2016),
+  ('Crankshaft Position Sensor',                'Chevrolet',     'Equinox',        2018),
+  ('TPMS Sensor',                               'Ford',          'F-150',          2021),
+  ('TPMS Sensor',                               'Tesla',         'Model 3',        2017),
+  ('TPMS Sensor',                               'Toyota',        'RAV4',           2019),
+  ('TPMS Sensor',                               'Honda',         'CR-V',           2017),
+  ('TPMS Sensor',                               'Mazda',         'CX-5',           2017),
+
+  -- Suspension
+  ('Front Strut Assembly',                      'Honda',         'Civic',          2016),
+  ('Front Strut Assembly',                      'Honda',         'Civic',          2022),
+  ('Rear Shock Absorber',                       'Ford',          'F-150',          2015),
+  ('Rear Shock Absorber',                       'Chevrolet',     'Silverado 1500', 2019),
+  ('Quick-Strut Complete Rear Strut',           'Toyota',        'RAV4',           2019),
+  ('Quick-Strut Complete Rear Strut',           'Honda',         'CR-V',           2017),
+  ('Quick-Strut Complete Rear Strut',           'Nissan',        'Rogue',          2021),
+  ('Gas-a-Just Front Shock Absorber',           'Jeep',          'Wrangler',       2018),
+  ('Gas-a-Just Front Shock Absorber',           'Ram',           '1500',           2019),
+  ('Excel-G Rear Strut',                        'Mazda',         'Mazda3',         2019),
+  ('Excel-G Rear Strut',                        'Hyundai',       'Elantra',        2021),
+  ('Excel-G Rear Strut',                        'Toyota',        'Corolla',        2019),
+  ('B6 Performance Shock Absorber',             'BMW',           '3 Series',       2019),
+  ('B6 Performance Shock Absorber',             'Volkswagen',    'Golf GTI',       2015),
+  ('B6 Performance Shock Absorber',             'Mercedes-Benz', 'C-Class',        2015),
+  ('5100 Series Lifted Shock Absorber',         'Toyota',        'Tacoma',         2016),
+  ('5100 Series Lifted Shock Absorber',         'Jeep',          'Wrangler',       2018),
+  ('5100 Series Lifted Shock Absorber',         'Ford',          'F-150',          2021),
+  ('Front Lower Control Arm with Ball Joint',   'Honda',         'Accord',         2018),
+  ('Front Lower Control Arm with Ball Joint',   'Toyota',        'Camry',          2018),
+  ('Front Lower Control Arm with Ball Joint',   'Chevrolet',     'Malibu',         2016),
+  ('Front Sway Bar End Link',                   'Honda',         'Civic',          2016),
+  ('Front Sway Bar End Link',                   'Toyota',        'Corolla',        2019),
+  ('Front Sway Bar End Link',                   'Ford',          'Escape',         2020),
+  ('Front Sway Bar End Link',                   'Subaru',        'Forester',       2019),
+  ('Upper Ball Joint',                          'Ford',          'F-150',          2015),
+  ('Upper Ball Joint',                          'Chevrolet',     'Silverado 1500', 2019),
+  ('Upper Ball Joint',                          'Toyota',        'Tacoma',         2016),
+  ('Front Coil Spring Pair',                    'Jeep',          'Wrangler',       2018),
+  ('Front Coil Spring Pair',                    'Jeep',          'Grand Cherokee', 2014),
+  ('Rear Trailing Arm Bushing',                 'Subaru',        'Outback',        2020),
+  ('Rear Trailing Arm Bushing',                 'Honda',         'Civic',          2022),
+  ('Strut Mount Bearing Kit',                   'Volkswagen',    'Jetta',          2019),
+  ('Strut Mount Bearing Kit',                   'Mazda',         'CX-5',           2017),
+  ('Front Wheel Hub Bearing Assembly',          'Ford',          'F-150',          2015),
+  ('Front Wheel Hub Bearing Assembly',          'Ford',          'F-150',          2021),
+  ('Front Wheel Hub Bearing Assembly',          'Ford',          'Explorer',       2020),
+  ('Front Wheel Hub Bearing Assembly',          'Chevrolet',     'Equinox',        2018),
+
+  -- Steering
+  ('Outer Tie Rod End',                         'Honda',         'Civic',          2016),
+  ('Outer Tie Rod End',                         'Toyota',        'Camry',          2018),
+  ('Outer Tie Rod End',                         'Nissan',        'Altima',         2019),
+  ('Outer Tie Rod End',                         'Kia',           'Sorento',        2021),
+  ('Inner Tie Rod End',                         'Honda',         'Civic',          2016),
+  ('Inner Tie Rod End',                         'Toyota',        'Corolla',        2019),
+  ('Inner Tie Rod End',                         'Hyundai',       'Tucson',         2022),
+  ('Remanufactured Rack and Pinion',            'Honda',         'Accord',         2018),
+  ('Remanufactured Rack and Pinion',            'Ford',          'Escape',         2020),
+  ('Remanufactured Power Steering Pump',        'Jeep',          'Grand Cherokee', 2014),
+  ('Remanufactured Power Steering Pump',        'Toyota',        'Tacoma',         2016),
+  ('Heavy-Duty Steering Stabilizer',            'Jeep',          'Wrangler',       2018),
+  ('Heavy-Duty Steering Stabilizer',            'Ram',           '1500',           2019),
+
+  -- Electrical
+  ('Alternator',                                'Toyota',        'Camry',          2018),
+  ('Alternator',                                'Toyota',        'RAV4',           2019),
+  ('Remanufactured Alternator',                 'Chevrolet',     'Silverado 1500', 2019),
+  ('Remanufactured Alternator',                 'Chevrolet',     'Malibu',         2016),
+  ('Starter Motor',                             'Honda',         'Accord',         2018),
+  ('Starter Motor',                             'Ford',          'F-150',          2015),
+  ('Starter Motor',                             'Volkswagen',    'Jetta',          2019),
+  ('YellowTop AGM Battery',                     'Jeep',          'Wrangler',       2018),
+  ('YellowTop AGM Battery',                     'Ford',          'F-150',          2021),
+  ('Group 35 Car Battery',                      'Toyota',        'Camry',          2018),
+  ('Group 35 Car Battery',                      'Honda',         'Accord',         2018),
+  ('Group 35 Car Battery',                      'Nissan',        'Altima',         2019),
+  ('Group 35 Car Battery',                      'Subaru',        'Outback',        2020),
+  ('Power Window Regulator with Motor',         'Chevrolet',     'Silverado 1500', 2019),
+  ('Power Window Regulator with Motor',         'Ford',          'F-150',          2015),
+  ('Headlight Switch',                          'Ford',          'Explorer',       2020),
+  ('Headlight Switch',                          'Jeep',          'Grand Cherokee', 2014),
+
+  -- Filters
+  ('Oil Filter',                                'Honda',         'Civic',          2016),
+  ('Oil Filter',                                'Toyota',        'Camry',          2018),
+  ('Oil Filter',                                'Ford',          'F-150',          2015),
+  ('Oil Filter',                                'Chevrolet',     'Silverado 1500', 2019),
+  ('Engine Air Filter',                         'Chevrolet',     'Silverado 1500', 2019),
+  ('Engine Air Filter',                         'Chevrolet',     'Equinox',        2018),
+  ('Extra Guard Oil Filter',                    'Honda',         'Civic',          2022),
+  ('Extra Guard Oil Filter',                    'Honda',         'CR-V',           2017),
+  ('Extra Guard Oil Filter',                    'Honda',         'Accord',         2018),
+  ('Extra Guard Oil Filter',                    'Nissan',        'Altima',         2019),
+  ('Extra Guard Oil Filter',                    'Nissan',        'Rogue',          2021),
+  ('Extra Guard Oil Filter',                    'Subaru',        'Outback',        2020),
+  ('Tough Guard Oil Filter',                    'Ram',           '1500',           2019),
+  ('Tough Guard Oil Filter',                    'Jeep',          'Wrangler',       2018),
+  ('Tough Guard Oil Filter',                    'Jeep',          'Grand Cherokee', 2014),
+  ('Fresh Breeze Cabin Air Filter',             'Toyota',        'Camry',          2018),
+  ('Fresh Breeze Cabin Air Filter',             'Toyota',        'RAV4',           2019),
+  ('Fresh Breeze Cabin Air Filter',             'Toyota',        'Corolla',        2019),
+  ('Fresh Breeze Cabin Air Filter',             'Toyota',        'Tacoma',         2016),
+  ('High-Flow Washable Air Filter',             'Ford',          'Mustang',        2015),
+  ('High-Flow Washable Air Filter',             'Ford',          'F-150',          2021),
+  ('High-Flow Washable Air Filter',             'Toyota',        'Tacoma',         2016),
+  ('High-Flow Washable Air Filter',             'Volkswagen',    'Golf GTI',       2015),
+  ('Cartridge Oil Filter',                      'BMW',           '3 Series',       2019),
+  ('Cartridge Oil Filter',                      'Mercedes-Benz', 'C-Class',        2015),
+  ('Cartridge Oil Filter',                      'Volkswagen',    'Jetta',          2019),
+  ('Premium Cabin Air Filter',                  'BMW',           '3 Series',       2019),
+  ('Premium Cabin Air Filter',                  'Mercedes-Benz', 'C-Class',        2015),
+  ('Premium Cabin Air Filter',                  'Tesla',         'Model 3',        2017),
+  ('XP Synthetic Oil Filter',                   'Hyundai',       'Elantra',        2021),
+  ('XP Synthetic Oil Filter',                   'Hyundai',       'Tucson',         2022),
+  ('XP Synthetic Oil Filter',                   'Kia',           'Sorento',        2021),
+  ('XP Synthetic Oil Filter',                   'Mazda',         'CX-5',           2017),
+  ('XP Synthetic Oil Filter',                   'Mazda',         'Mazda3',         2019),
+  ('In-Line Fuel Filter',                       'Chevrolet',     'Silverado 1500', 2019),
+  ('In-Line Fuel Filter',                       'Ford',          'F-150',          2015),
+  ('FL-500S Oil Filter',                        'Ford',          'F-150',          2015),
+  ('FL-500S Oil Filter',                        'Ford',          'F-150',          2021),
+  ('FL-500S Oil Filter',                        'Ford',          'Mustang',        2015),
+  ('FL-500S Oil Filter',                        'Ford',          'Explorer',       2020),
+
+  -- Cooling
+  ('Aluminum Radiator',                         'Honda',         'Civic',          2016),
+  ('Aluminum Radiator',                         'Toyota',        'Corolla',        2019),
+  ('Aluminum Radiator',                         'Jeep',          'Wrangler',       2018),
+  ('Engine Water Pump',                         'Toyota',        'Camry',          2018),
+  ('Engine Water Pump',                         'Toyota',        'RAV4',           2019),
+  ('Engine Water Pump',                         'Toyota',        'Tacoma',         2016),
+  ('Thermostat with Housing',                   'BMW',           '3 Series',       2019),
+  ('Thermostat with Housing',                   'Volkswagen',    'Jetta',          2019),
+  ('Thermostat with Housing',                   'Chevrolet',     'Malibu',         2016),
+  ('Radiator Cap',                              'Honda',         'CR-V',           2017),
+  ('Radiator Cap',                              'Nissan',        'Rogue',          2021),
+  ('Electric Cooling Fan Assembly',             'Chevrolet',     'Equinox',        2018),
+  ('Electric Cooling Fan Assembly',             'Hyundai',       'Elantra',        2021),
+  ('Coolant Overflow Reservoir',                'Ford',          'Escape',         2020),
+  ('Coolant Overflow Reservoir',                'Jeep',          'Grand Cherokee', 2014),
+
+  -- Exhaust
+  ('Direct-Fit Catalytic Converter',            'Honda',         'Accord',         2018),
+  ('Direct-Fit Catalytic Converter',            'Toyota',        'Tacoma',         2016),
+  ('Direct-Fit Catalytic Converter',            'Nissan',        'Altima',         2019),
+  ('ATAK Cat-Back Exhaust System',              'Ford',          'Mustang',        2015),
+  ('ATAK Cat-Back Exhaust System',              'Ram',           '1500',           2019),
+  ('Quiet-Flow Muffler',                        'Chevrolet',     'Malibu',         2016),
+  ('Quiet-Flow Muffler',                        'Honda',         'Civic',          2016),
+  ('Quiet-Flow Muffler',                        'Toyota',        'Corolla',        2019),
+  ('Stainless Performance Muffler',             'Chevrolet',     'Silverado 1500', 2019),
+  ('Stainless Performance Muffler',             'Ford',          'F-150',          2021),
+  ('Stainless Performance Muffler',             'Volkswagen',    'Golf GTI',       2015),
+  ('Exhaust Manifold Gasket',                   'Ford',          'F-150',          2015),
+  ('Exhaust Manifold Gasket',                   'Jeep',          'Grand Cherokee', 2014),
+  ('Exhaust Manifold Gasket',                   'Ram',           '1500',           2019),
+  ('EGR Valve',                                 'Mazda',         'CX-5',           2017),
+  ('EGR Valve',                                 'Ford',          'Escape',         2020),
+
+  -- Lighting
+  ('H11 LED Headlight Bulbs (Pair)',            'Honda',         'Civic',          2016),
+  ('H11 LED Headlight Bulbs (Pair)',            'Toyota',        'Camry',          2018),
+  ('H11 LED Headlight Bulbs (Pair)',            'Nissan',        'Altima',         2019),
+  ('H11 SilverStar Ultra Halogen Bulbs (Pair)', 'Chevrolet',     'Equinox',        2018),
+  ('H11 SilverStar Ultra Halogen Bulbs (Pair)', 'Hyundai',       'Elantra',        2021),
+  ('H11 SilverStar Ultra Halogen Bulbs (Pair)', 'Kia',           'Sorento',        2021),
+  ('9005 High-Beam Halogen Bulb',               'Honda',         'Accord',         2018),
+  ('9005 High-Beam Halogen Bulb',               'Ford',          'F-150',          2015),
+  ('9005 High-Beam Halogen Bulb',               'Subaru',        'Forester',       2019),
+  ('LED Tail Light Assembly',                   'Jeep',          'Wrangler',       2018),
+  ('LED Tail Light Assembly',                   'Ford',          'Mustang',        2015),
+  ('Halogen Fog Light Kit',                     'Toyota',        'Tacoma',         2016),
+  ('Halogen Fog Light Kit',                     'Ram',           '1500',           2019),
+  ('Driver Side Headlight Assembly',            'Honda',         'CR-V',           2017),
+  ('Driver Side Headlight Assembly',            'Toyota',        'Corolla',        2019),
+
+  -- Transmission
+  ('Clutch Kit',                                'Ford',          'Mustang',        2015),
+  ('Clutch Kit',                                'Volkswagen',    'Golf GTI',       2015),
+  ('Clutch Kit',                                'Honda',         'Civic',          2016),
+  ('Lightweight Flywheel',                      'Ford',          'Mustang',        2015),
+  ('Lightweight Flywheel',                      'Honda',         'Civic',          2016),
+  ('Clutch Master Cylinder',                    'Jeep',          'Wrangler',       2018),
+  ('Clutch Master Cylinder',                    'Toyota',        'Tacoma',         2016),
+  ('Transmission Filter Kit',                   'Ford',          'F-150',          2015),
+  ('Transmission Filter Kit',                   'Chevrolet',     'Silverado 1500', 2019),
+  ('Transmission Filter Kit',                   'Jeep',          'Grand Cherokee', 2014),
+  ('Transmission Mount',                        'Honda',         'Accord',         2018),
+  ('Transmission Mount',                        'Nissan',        'Rogue',          2021),
+  ('Transmission Mount',                        'Hyundai',       'Tucson',         2022),
+  ('Remanufactured CV Axle Shaft',              'Honda',         'CR-V',           2017),
+  ('Remanufactured CV Axle Shaft',              'Toyota',        'RAV4',           2019),
+  ('Remanufactured CV Axle Shaft',              'Subaru',        'Forester',       2019),
+  ('Remanufactured CV Axle Shaft',              'Ford',          'Escape',         2020),
+
+  -- Fuel System
+  ('Electric Fuel Pump Module',                 'Ford',          'F-150',          2015),
+  ('Electric Fuel Pump Module',                 'Chevrolet',     'Silverado 1500', 2019),
+  ('Electric Fuel Pump Module',                 'Jeep',          'Grand Cherokee', 2014),
+  ('Fuel Injector',                             'Ram',           '1500',           2019),
+  ('Fuel Injector',                             'Jeep',          'Wrangler',       2018),
+  ('Fuel Injector',                             'Chevrolet',     'Malibu',         2016),
+  ('Fuel Pressure Regulator',                   'Toyota',        'Tacoma',         2016),
+  ('Locking Fuel Cap',                          'Honda',         'Civic',          2016),
+  ('Locking Fuel Cap',                          'Toyota',        'Corolla',        2019),
+
+  -- Fluids & Oils
+  ('Full Synthetic 0W-20 Motor Oil (5 qt)',     'Honda',         'Civic',          2022),
+  ('Full Synthetic 0W-20 Motor Oil (5 qt)',     'Toyota',        'Camry',          2018),
+  ('Full Synthetic 0W-20 Motor Oil (5 qt)',     'Toyota',        'RAV4',           2019),
+  ('Full Synthetic 0W-20 Motor Oil (5 qt)',     'Mazda',         'CX-5',           2017),
+  ('EDGE 5W-30 Full Synthetic Motor Oil (5 qt)', 'BMW',          '3 Series',       2019),
+  ('EDGE 5W-30 Full Synthetic Motor Oil (5 qt)', 'Volkswagen',   'Jetta',          2019),
+  ('EDGE 5W-30 Full Synthetic Motor Oil (5 qt)', 'Ford',         'F-150',          2021),
+  ('Gold Prediluted Coolant (1 gal)',           'Ford',          'F-150',          2015),
+  ('Gold Prediluted Coolant (1 gal)',           'Ford',          'Explorer',       2020),
+  ('Gold Prediluted Coolant (1 gal)',           'Ford',          'Escape',         2020),
+
+  -- Wipers
+  ('ICON Beam Wiper Blade 26 in',               'Honda',         'Accord',         2018),
+  ('ICON Beam Wiper Blade 26 in',               'Toyota',        'Camry',          2018),
+  ('ICON Beam Wiper Blade 26 in',               'Kia',           'Sorento',        2021),
+  ('ICON Beam Wiper Blade 26 in',               'Tesla',         'Model 3',        2017),
+  ('Latitude Water Repellency Wiper Blade 22 in', 'Ford',        'F-150',          2021),
+  ('Latitude Water Repellency Wiper Blade 22 in', 'Chevrolet',   'Silverado 1500', 2019),
+  ('Latitude Water Repellency Wiper Blade 22 in', 'Ram',         '1500',           2019),
+  ('Rear Wiper Blade 12 in',                    'Honda',         'CR-V',           2017),
+  ('Rear Wiper Blade 12 in',                    'Toyota',        'RAV4',           2019),
+  ('Rear Wiper Blade 12 in',                    'Subaru',        'Forester',       2019),
+  ('Rear Wiper Blade 12 in',                    'Mazda',         'CX-5',           2017),
+  ('Windshield Washer Pump',                    'Chevrolet',     'Equinox',        2018),
+  ('Windshield Washer Pump',                    'Ford',          'Escape',         2020),
+  ('Remanufactured Wiper Motor',                'Chevrolet',     'Silverado 1500', 2019),
+  ('Remanufactured Wiper Motor',                'Chevrolet',     'Malibu',         2016),
+
+  -- HVAC
+  ('A/C Compressor with Clutch',                'Toyota',        'Camry',          2018),
+  ('A/C Compressor with Clutch',                'Toyota',        'Corolla',        2019),
+  ('A/C Compressor with Clutch',                'Honda',         'Civic',          2016),
+  ('HVAC Blower Motor',                         'Ford',          'F-150',          2015),
+  ('HVAC Blower Motor',                         'Jeep',          'Grand Cherokee', 2014),
+  ('HVAC Blower Motor',                         'Nissan',        'Altima',         2019),
+  ('Blower Motor Resistor',                     'Ford',          'F-150',          2015),
+  ('Blower Motor Resistor',                     'Jeep',          'Wrangler',       2018),
+  ('A/C Condenser',                             'Hyundai',       'Elantra',        2021),
+  ('A/C Condenser',                             'Mazda',         'Mazda3',         2019),
+  ('Heater Core',                               'Chevrolet',     'Silverado 1500', 2019),
+  ('Heater Core',                               'Ram',           '1500',           2019),
+
+  -- Belts & Hoses
+  ('Micro-V Serpentine Belt',                   'Honda',         'Accord',         2018),
+  ('Micro-V Serpentine Belt',                   'Honda',         'CR-V',           2017),
+  ('Micro-V Serpentine Belt',                   'Toyota',        'Camry',          2018),
+  ('Micro-V Serpentine Belt',                   'Toyota',        'Tacoma',         2016),
+  ('Poly Rib Serpentine Belt',                  'Ford',          'F-150',          2015),
+  ('Poly Rib Serpentine Belt',                  'Ford',          'Explorer',       2020),
+  ('Poly Rib Serpentine Belt',                  'Ram',           '1500',           2019),
+  ('Belt Tensioner Assembly',                   'Jeep',          'Wrangler',       2018),
+  ('Belt Tensioner Assembly',                   'Jeep',          'Grand Cherokee', 2014),
+  ('Belt Tensioner Assembly',                   'Ford',          'F-150',          2021),
+  ('Idler Pulley',                              'Chevrolet',     'Silverado 1500', 2019),
+  ('Idler Pulley',                              'Chevrolet',     'Equinox',        2018),
+  ('Upper Radiator Hose',                       'Nissan',        'Altima',         2019),
+  ('Upper Radiator Hose',                       'Honda',         'Civic',          2016),
+  ('Lower Radiator Hose',                       'Nissan',        'Altima',         2019),
+  ('Lower Radiator Hose',                       'Honda',         'Civic',          2016),
+  ('Heater Hose',                               'Subaru',        'Outback',        2020),
+  ('Heater Hose',                               'Toyota',        'Tacoma',         2016),
+
+  -- Body
+  ('Power Heated Side Mirror',                  'Ford',          'F-150',          2015),
+  ('Power Heated Side Mirror',                  'Chevrolet',     'Silverado 1500', 2019),
+  ('Power Heated Side Mirror',                  'Toyota',        'RAV4',           2019),
+  ('Exterior Door Handle',                      'Chevrolet',     'Silverado 1500', 2019),
+  ('Exterior Door Handle',                      'Honda',         'Civic',          2016),
+  ('Exterior Door Handle',                      'Toyota',        'Tacoma',         2016),
+  ('Max-Lift Hood Lift Supports (Pair)',        'Honda',         'Accord',         2018),
+  ('Max-Lift Hood Lift Supports (Pair)',        'Subaru',        'Outback',        2020),
+  ('Max-Lift Hood Lift Supports (Pair)',        'Mercedes-Benz', 'C-Class',        2015),
+  ('Tailgate Assist Shock',                     'Ford',          'F-150',          2015),
+  ('Tailgate Assist Shock',                     'Ram',           '1500',           2019),
+  ('Tailgate Assist Shock',                     'Toyota',        'Tacoma',         2016)
+) AS f (part_name, make, model, year_start)
+JOIN parts p ON p.name = f.part_name
+JOIN vehicles ve
+  ON ve.make = f.make AND ve.model = f.model AND ve.year_start = f.year_start
+ON CONFLICT DO NOTHING;
+`;
+
+async function main() {
+  console.log("seeding...");
+  const client = new pg.Client({ connectionString: process.env.DATABASE_URL });
+  await client.connect();
+  try {
+    await client.query("BEGIN");
+    await client.query(SQL);
+    await client.query("COMMIT");
+    console.log("done");
+  } catch (err) {
+    await client.query("ROLLBACK");
+    console.error("seeding failed:", err);
+    process.exitCode = 1;
+  } finally {
+    await client.end();
+  }
+}
+
+main();

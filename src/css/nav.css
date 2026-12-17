@@ -1,0 +1,38 @@
+/* Top navigation bar. The current page's link carries aria-current="page". */
+
+nav {
+  background: var(--ink);
+}
+
+nav ul {
+  display: flex;
+  gap: 0.25rem;
+  max-width: var(--page-width);
+  margin: 0 auto;
+  padding: 0 calc(var(--gutter) - 0.75rem);
+}
+
+nav a {
+  display: block;
+  padding: 0.875rem 0.75rem 0.75rem;
+  border-bottom: 3px solid transparent;
+  color: var(--steel);
+  font-family: var(--font-display);
+  font-size: 1.125rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+nav a:hover {
+  color: #fff;
+}
+
+nav a[aria-current="page"] {
+  border-bottom-color: var(--label);
+  color: #fff;
+}
+
+nav a:focus-visible {
+  outline-color: var(--label);
+  outline-offset: -3px;
+}

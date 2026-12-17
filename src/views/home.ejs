@@ -1,0 +1,30 @@
+<%- include('partials/head') %>
+  <body>
+    <%- include('partials/navbar') %>
+
+    <div class="head">
+      <h1>Categories</h1>
+      <a href="/categories/new">+ New category</a>
+    </div>
+
+    <main>
+      <ul class="categories-container">
+        <% categories.forEach((c) => { %>
+        <li>
+          <a class="category" href="/categories/<%= c.id %>">
+            <span class="category-name"><%= c.name %></span>
+            <span class="category-parts"
+              ><%= c.part_count %> <%= c.part_count === 1 ? 'part' : 'parts'
+              %></span
+            >
+          </a>
+        </li>
+        <% }) %>
+
+        <li>
+          <a class="category-new" href="/categories/new">+ New category</a>
+        </li>
+      </ul>
+    </main>
+  </body>
+</html>

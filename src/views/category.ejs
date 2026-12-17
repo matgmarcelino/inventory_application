@@ -1,0 +1,95 @@
+<%- include('partials/head') %>
+  <body>
+    <%- include('partials/navbar') %>
+
+    <div class="head">
+      <div>
+        <a class="back-link" href="/">&larr; All categories</a>
+        <h1><%= category.name %></h1>
+        <p class="head-meta">
+          <%= category.part_count %> <%= category.part_count === 1 ? 'part' : 'parts' %>
+        </p>
+      </div>
+
+      <div class="head-actions">
+        <button type="button" class="btn-secondary" commandfor="edit-dialog" command="show-modal">
+          Rename
+        </button>
+        <button type="button" class="btn-secondary btn-secondary-danger" commandfor="delete-dialog" command="show-modal">
+          Delete
+        </button>
+        <a class="btn-primary" href="/parts/new">+ Add part</a>
+      </div>
+    </div>
+
+    <main>
+      <% if (locals.error) { %>
+      <p class="form-error" role="alert"><%= error %></p>
+      <% } %>
+
+      <% if (parts.length === 0) { %>
+      <p class="parts-empty">This drawer is empty. No parts use this category yet.</p>
+      <% } else { %>
+      <ul class="parts-list">
+        <% parts.forEach((part) => { %>
+        <li>
+          <a class="part" href="/parts/<%= part.id %>">
+            <span class="part-name"><%= part.name %></span>
+            <span class="part-brand"><%= part.brand %></span>
+            <span class="part-price">$<%= part.price %></span>
+            <span class="part-stock<%= part.quantity === 0 ? ' part-stock-out' : '' %>">
+              <%= part.quantity === 0 ? 'Out of stock' : `${part.quantity} in stock` %>
+            </span>
+          </a>
+        </li>
+        <% }) %>
+      </ul>
+      <% } %>
+    </main>
+
+    <dialog id="edit-dialog" class="form-card" aria-labelledby="edit-title">
+      <h2 id="edit-title">Rename category</h2>
+
+      <form class="dialog-form" action="/categories/<%= category.id %>/edit" method="POST">
+        <% if (locals.editError) { %>
+        <p class="form-error" id="edit-error" role="alert"><%= editError %></p>
+        <% } %>
+
+        <div class="field">
+          <label for="edit-name">Category name</label>
+          <input
+            id="edit-name"
+            name="category_name"
+            value="<%= locals.value ?? category.name %>"
+            type="text"
+            required
+            autocomplete="off"
+            aria-describedby="<%= locals.editError ? 'edit-error' : '' %>"
+            aria-invalid="<%= locals.editError ? 'true' : 'false' %>"
+          />
+        </div>
+
+        <div class="form-actions">
+          <button class="btn-primary" type="submit">Save</button>
+          <button class="btn-link" type="button" commandfor="edit-dialog" command="close">Cancel</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="delete-dialog" class="form-card" aria-labelledby="delete-title">
+      <h2 id="delete-title">Delete "<%= category.name %>"?</h2>
+      <p class="dialog-text">This can't be undone.</p>
+
+      <form action="/categories/<%= category.id %>/delete" method="POST" class="form-actions">
+        <button class="btn-danger" type="submit">Delete</button>
+        <button class="btn-link" type="button" commandfor="delete-dialog" command="close">Cancel</button>
+      </form>
+    </dialog>
+
+    <% if (locals.editError) { %>
+    <script>
+      document.getElementById("edit-dialog").showModal();
+    </script>
+    <% } %>
+  </body>
+</html>

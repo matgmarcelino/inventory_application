@@ -1,0 +1,284 @@
+/* Category grid, drawn as a wall of parts-bin drawers: a paper label in a
+   metal holder, the part count, and a pull handle. */
+
+.categories-container {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  gap: 1rem;
+}
+
+/* Each tile fills its grid cell so every drawer in a row is the same height. */
+.categories-container a {
+  height: 100%;
+  text-decoration: none;
+}
+
+/* Drawer front */
+
+.category {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem 1rem 2.25rem;
+  border: 1px solid var(--steel-edge);
+  border-radius: var(--radius);
+  background: var(--steel-face);
+  box-shadow: inset 0 -3px 0 var(--steel-shadow);
+  color: inherit;
+  transition:
+    transform 120ms ease-out,
+    box-shadow 120ms ease-out;
+}
+
+/* Pull handle */
+.category::after {
+  content: "";
+  position: absolute;
+  bottom: 0.875rem;
+  left: 50%;
+  width: 40%;
+  height: 0.5rem;
+  border-radius: 0.25rem;
+  background: #8e99a4;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45);
+  transform: translateX(-50%);
+}
+
+.category:hover,
+.category:focus-visible {
+  transform: translateY(-3px);
+  box-shadow:
+    inset 0 -3px 0 var(--steel-shadow),
+    0 5px 0 -1px rgb(24 34 45 / 0.18);
+}
+
+.category:hover::after,
+.category:focus-visible::after {
+  background: var(--enamel);
+}
+
+/* Label holder: a metal frame with the paper label inside */
+.category-name {
+  padding: 0.5rem 0.75rem;
+  border: 3px solid #9aa5b0;
+  border-radius: 3px;
+  background: var(--label);
+  box-shadow: inset 0 1px 2px rgb(24 34 45 / 0.15);
+  font-family: var(--font-display);
+  font-size: 1.375rem;
+  font-weight: 600;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.category-parts {
+  color: var(--muted);
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+/* Empty drawer slot for adding a category */
+
+.category-new {
+  display: grid;
+  place-items: center;
+  min-height: 9.5rem;
+  border: 2px dashed var(--steel-edge);
+  border-radius: var(--radius);
+  color: var(--muted);
+  font-family: var(--font-display);
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.category-new:hover,
+.category-new:focus-visible {
+  border-color: var(--enamel);
+  color: var(--enamel);
+}
+
+/* Parts in one category: the drawer pulled open, one row per part. */
+
+main > .form-error {
+  margin-bottom: 1.5rem;
+}
+
+.parts-list {
+  overflow: hidden;
+  border: 1px solid var(--steel-edge);
+  border-radius: var(--radius);
+  background: var(--steel-face);
+  box-shadow: inset 0 -3px 0 var(--steel-shadow);
+}
+
+.parts-list li + li {
+  border-top: 1px solid var(--steel-shadow);
+}
+
+.part {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  grid-template-areas:
+    "name  price stock"
+    "brand price stock";
+  align-items: center;
+  column-gap: 1.5rem;
+  padding: 0.875rem 1rem;
+  color: inherit;
+  text-decoration: none;
+}
+
+.part:hover {
+  background: #fff;
+}
+
+.part:focus-visible {
+  outline-offset: -3px;
+}
+
+.part-name {
+  grid-area: name;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.part:hover .part-name {
+  color: var(--enamel);
+}
+
+.part-brand {
+  grid-area: brand;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.part-price {
+  grid-area: price;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.part-stock {
+  grid-area: stock;
+  min-width: 6.5rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.part-stock-out {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+/* Narrow screens: price and stock stack on the right instead of side by side */
+@media (max-width: 30rem) {
+  .part {
+    grid-template-columns: 1fr auto;
+    grid-template-areas:
+      "name  price"
+      "brand stock";
+  }
+
+  .part-stock {
+    min-width: 0;
+  }
+}
+
+/* Same dashed outline as the empty "+ New category" slot */
+.parts-empty {
+  padding: 2rem 1rem;
+  border: 2px dashed var(--steel-edge);
+  border-radius: var(--radius);
+  color: var(--muted);
+  font-weight: 500;
+  text-align: center;
+}
+
+/* One part: its details on a steel plate, then the vehicles it fits. */
+
+.part-specs {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  max-width: 32rem;
+  margin: 0;
+  border: 1px solid var(--steel-edge);
+  border-radius: var(--radius);
+  background: var(--steel-face);
+  box-shadow: inset 0 -3px 0 var(--steel-shadow);
+}
+
+.part-specs dt,
+.part-specs dd {
+  margin: 0;
+  padding: 0.75rem 1rem;
+}
+
+.part-specs dt:not(:first-of-type),
+.part-specs dd:not(:first-of-type) {
+  border-top: 1px solid var(--steel-shadow);
+}
+
+.part-specs dt {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.part-specs dd {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.part-specs a {
+  color: var(--enamel);
+}
+
+.part-section {
+  margin-top: 2.5rem;
+}
+
+.part-section h2 {
+  margin-bottom: 0.75rem;
+  font-size: 1.625rem;
+  font-weight: 700;
+}
+
+.fitment-list {
+  border: 1px solid var(--steel-edge);
+  border-radius: var(--radius);
+  background: var(--steel-face);
+  box-shadow: inset 0 -3px 0 var(--steel-shadow);
+}
+
+.fitment-list > li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  font-weight: 500;
+}
+
+.fitment-list > li + li {
+  border-top: 1px solid var(--steel-shadow);
+}
+
+.fitment-years {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .category {
+    transition: none;
+  }
+
+  .category:hover,
+  .category:focus-visible {
+    transform: none;
+  }
+}

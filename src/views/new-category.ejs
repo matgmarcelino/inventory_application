@@ -1,0 +1,45 @@
+<%- include('partials/head') %>
+  <body>
+    <%- include('partials/navbar') %>
+
+    <div class="head">
+      <div>
+        <a class="back-link" href="/">&larr; All categories</a>
+        <h1>New category</h1>
+      </div>
+    </div>
+
+    <main>
+      <form class="form-card" action="/categories/new" method="POST">
+        <% if (locals.error) { %>
+        <p class="form-error" id="category-name-error" role="alert">
+          <%= error %>
+        </p>
+        <% } %>
+
+        <div class="field">
+          <label for="category-name">Category name</label>
+          <p class="field-hint" id="category-name-hint">
+            This is the label on the drawer, e.g. "Exhaust" or "Cooling".
+          </p>
+          <input
+            type="text"
+            id="category-name"
+            name="category_name"
+            value="<%= locals.value ?? '' %>"
+            required
+            autofocus
+            autocomplete="off"
+            aria-describedby="category-name-hint<%= locals.error ? ' category-name-error' : '' %>"
+            aria-invalid="<%= locals.error ? 'true' : 'false' %>"
+          />
+        </div>
+
+        <div class="form-actions">
+          <button class="btn-primary" type="submit">Create category</button>
+          <a class="btn-link" href="/">Cancel</a>
+        </div>
+      </form>
+    </main>
+  </body>
+</html>
